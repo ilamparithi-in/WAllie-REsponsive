@@ -511,3 +511,278 @@ html[data-wallie-no-animations="true"] .wa-fullscreen-exit-btn {
     will-change: auto !important;
   }
 }
+
+/* ---------------- RESIZABLE LIST PANE (LANDSCAPE) ---------------- */
+
+html[data-wallie-custom-list-width="true"]:not([data-wallie-portrait="true"]):not([data-wallie-sidebar-collapsed="true"]) [data-testid="wa-web-main-screen"]>div>div:has(> [data-testid="drawer-left"])+div,
+html[data-wallie-custom-list-width="true"]:not([data-wallie-portrait="true"]):not([data-wallie-sidebar-collapsed="true"]) [data-testid="drawer-left"] {
+  flex: 0 0 var(--wallie-list-width) !important;
+  width: var(--wallie-list-width) !important;
+  min-width: var(--wallie-list-width) !important;
+  max-width: var(--wallie-list-width) !important;
+}
+
+.wa-list-resize-handle {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 8px !important;
+  margin-left: -4px !important;
+  z-index: 350 !important;
+  cursor: col-resize !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+  touch-action: none !important;
+}
+
+.wa-list-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.wa-list-resize-handle:hover::after,
+.wa-list-resize-handle.is-dragging::after {
+  background-color: var(--WDS-accent, #00a884);
+}
+
+html[data-wallie-list-locked="true"] .wa-list-resize-handle,
+html[data-wallie-portrait="true"] .wa-list-resize-handle,
+html[data-wallie-sidebar-collapsed="true"] .wa-list-resize-handle,
+html[data-wallie-fullscreen-drawer="true"] .wa-list-resize-handle {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+html[data-wallie-resizing-list="true"],
+html[data-wallie-resizing-list="true"] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* ---------------- REDESIGNED BOTTOM NAVIGATION BAR ---------------- */
+
+html[data-wallie-bottom-nav="true"] {
+  --wallie-bottom-bar-height: 56px;
+}
+
+/* Portrait mode: all panes leave room for the 56px bottom bar */
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="wa-web-main-screen"]>div {
+  height: calc(100% - 56px) !important;
+}
+
+/* Landscape mode: only list panes (c3 & drawer-left) leave room for the bottom bar; #main stays full height */
+html[data-wallie-bottom-nav="true"]:not([data-wallie-portrait="true"]) [data-testid="wa-web-main-screen"]>div>div:has(> [data-testid="drawer-left"])+div,
+html[data-wallie-bottom-nav="true"]:not([data-wallie-portrait="true"]) [data-testid="drawer-left"] {
+  height: calc(100% - 56px) !important;
+}
+
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] {
+  position: fixed !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: 0 !important;
+  top: auto !important;
+  width: var(--wallie-bottom-nav-width, 30%) !important;
+  min-width: var(--wallie-bottom-nav-width, 30%) !important;
+  max-width: var(--wallie-bottom-nav-width, 30%) !important;
+  flex: none !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  padding: 0 8px !important;
+  z-index: 500 !important;
+  background-color: var(--navbar-background, #1d1f1f) !important;
+  border-top: 1px solid rgba(134, 150, 160, 0.2) !important;
+  border-right: 1px solid rgba(134, 150, 160, 0.14) !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  border-right: none !important;
+}
+
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"]>div {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-evenly !important;
+  width: 100% !important;
+  height: 100% !important;
+  gap: 4px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  scroll-behavior: smooth !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-bottom-nav-crowded="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"]>div {
+  justify-content: flex-start !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-no-animations="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"]>div {
+  scroll-behavior: auto !important;
+}
+
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"]>div::-webkit-scrollbar {
+  display: none !important;
+}
+
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-testid="navbar-primary-section"],
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-testid="navbar-primary-section"]>div,
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-testid="navbar-footer-section"],
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-testid="navbar-footer-section"]>div {
+  display: contents !important;
+}
+
+/* No separators or empty spacer divs in the bottom bar */
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] hr,
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-testid="navbar-primary-section"]>div>div:empty {
+  display: none !important;
+}
+
+/* Hide Meta AI Button and its outer wrapper when disabled */
+html[data-wallie-hide-meta-ai="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-testid="navbar-primary-section"]>div>div:has(button[aria-label="Meta AI"]),
+html[data-wallie-hide-meta-ai="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] button[aria-label="Meta AI"] {
+  display: none !important;
+}
+
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-navbar-item="true"] {
+  flex-shrink: 0 !important;
+}
+
+html[data-wallie-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] [data-navbar-item="true"]:focus-visible {
+  outline: 2px solid var(--WDS-accent, #21C063) !important;
+  outline-offset: 2px !important;
+}
+
+/* Pane adjustments when navigation rail is at bottom */
+html[data-wallie-bottom-nav="true"] [data-testid="drawer-fullscreen"] {
+  left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: calc(100% - 56px) !important;
+}
+
+html[data-wallie-bottom-nav="true"]:not([data-wallie-portrait="true"]) [data-testid="drawer-left"] {
+  margin-left: 0 !important;
+}
+
+html[data-wallie-bottom-nav="true"]:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"] [data-testid="drawer-middle"] {
+  margin-left: 0 !important;
+  width: 100% !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="drawer-left"],
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="drawer-middle"],
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="drawer-right"],
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="wa-web-main-screen"]>div>div:has(> [data-testid="drawer-left"])+div,
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="wa-web-main-screen"]>div>div:has(> [data-testid="drawer-left"])+div+div {
+  left: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  flex: 0 0 100% !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] #expressions-panel-container div:has(> [data-testid="expressions-panel"]),
+html[data-wallie-bottom-nav="true"]:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"] #expressions-panel-container div:has(> [data-testid="expressions-panel"]) {
+  left: 8px !important;
+  max-width: calc(100vw - 16px) !important;
+  width: min(560px, calc(100vw - 16px)) !important;
+  bottom: 64px !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-portrait="true"] div.xu96u03[style*="-50%, -100%)"]:has([data-menu-content="true"]):not(:has([role="tooltip"])),
+html[data-wallie-bottom-nav="true"]:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"] div.xu96u03[style*="-50%, -100%)"]:has([data-menu-content="true"]):not(:has([role="tooltip"])) {
+  left: 8px !important;
+}
+
+html[data-wallie-bottom-nav="true"] #wds-toast-container {
+  bottom: 64px !important;
+}
+
+/* Compact Left & Right Scroll Buttons for Crowded Bottom Bar */
+.wa-bottom-nav-scroll-btn {
+  position: absolute !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 520 !important;
+  width: 18px !important;
+  height: 38px !important;
+  min-width: 18px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background-color: var(--navbar-background, #1d1f1f) !important;
+  color: var(--primary, #fafafa) !important;
+  border: none !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3) !important;
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, opacity 0.15s ease !important;
+}
+
+html[data-wallie-bottom-nav="true"] .wa-bottom-nav-scroll-btn.is-visible {
+  display: inline-flex !important;
+}
+
+.wa-bottom-nav-scroll-btn:hover {
+  background-color: rgba(134, 150, 160, 0.22) !important;
+}
+
+.wa-bottom-nav-scroll-btn:focus-visible {
+  outline: 2px solid var(--WDS-accent, #21C063) !important;
+  outline-offset: 1px !important;
+}
+
+.wa-bottom-nav-scroll-left {
+  left: 2px !important;
+}
+
+.wa-bottom-nav-scroll-right {
+  right: 2px !important;
+}
+
+html:not([data-wallie-bottom-nav="true"]) .wa-bottom-nav-scroll-btn {
+  display: none !important;
+}
+
+/* Bottom Navigation Bar Tooltips: Position above the button instead of to the right */
+html[data-wallie-bottom-nav="true"] [data-wallie-bottom-tooltip="true"] {
+  left: 0 !important;
+  top: 0 !important;
+  transform: translate3d(var(--wa-tt-x, 0px), var(--wa-tt-y, 0px), 0) !important;
+}
+
+/* Auto-hide bottom navigation bar in portrait right-pane or landscape collapsed mode when a back/close button is shown */
+html[data-wallie-bottom-nav="true"][data-wallie-hide-bottom-nav="true"] [data-testid="wa-web-main-screen"]>div>header[data-testid="chatlist-header"] {
+  display: none !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-hide-bottom-nav="true"][data-wallie-portrait="true"] [data-testid="wa-web-main-screen"]>div,
+html[data-wallie-bottom-nav="true"][data-wallie-hide-bottom-nav="true"] [data-testid="drawer-fullscreen"] {
+  height: 100% !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-hide-bottom-nav="true"] #wds-toast-container {
+  bottom: 16px !important;
+}
+
+html[data-wallie-bottom-nav="true"][data-wallie-hide-bottom-nav="true"][data-wallie-portrait="true"] #expressions-panel-container div:has(> [data-testid="expressions-panel"]),
+html[data-wallie-bottom-nav="true"][data-wallie-hide-bottom-nav="true"]:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"] #expressions-panel-container div:has(> [data-testid="expressions-panel"]) {
+  bottom: 77.6px !important;
+}

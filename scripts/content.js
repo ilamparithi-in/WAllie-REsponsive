@@ -6,11 +6,23 @@
 const BACK_BTN_CLASS = 'wa-back-button';
 const COLLAPSED_HINT_ID = 'wa-collapsed-list-hint';
 const WALLPAPER_STYLE_ID = 'wa-custom-wallpaper-style';
+const LIST_RESIZE_HANDLE_ID = 'wa-list-resize-handle';
+const DEFAULT_LIST_MIN_WIDTH = 260;
+const DEFAULT_LIST_MAX_WIDTH = 640;
 
 let currentMode = 'auto';
 let isPortraitActive = false;
 let isLandscapeSidebarCollapsed = false;
 let currentViewState = 'list';
+
+let listCustomWidth = null;
+let listMinWidth = DEFAULT_LIST_MIN_WIDTH;
+let listMaxWidth = DEFAULT_LIST_MAX_WIDTH;
+let listWidthLocked = false;
+let isDraggingListResize = false;
+let bottomNavBar = false;
+let hideMetaAiButton = false;
+let activeBottomNavItem = null;
 
 function setPortraitViewState(view) {
   const previousState = currentViewState;
@@ -21,15 +33,16 @@ function setPortraitViewState(view) {
     if (view === 'chat') {
       lockMainScreenScroll();
       injectBackButton();
-      setTimeout(injectBackButton, 50);
-      setTimeout(injectBackButton, 150);
-      setTimeout(injectBackButton, 300);
+      setTimeout(() => { injectBackButton(); updateBottomNavVisibility(); }, 50);
+      setTimeout(() => { injectBackButton(); updateBottomNavVisibility(); }, 150);
+      setTimeout(() => { injectBackButton(); updateBottomNavVisibility(); }, 300);
     }
     if (previousState !== view || currentStateAttr !== view) {
       window.dispatchEvent(new Event('resize'));
     }
     updateCollapsedListHint();
-    setTimeout(updateCollapsedListHint, 50);
+    updateBottomNavVisibility();
+    setTimeout(() => { updateCollapsedListHint(); updateBottomNavVisibility(); }, 50);
   }
 }
 
@@ -71,10 +84,27 @@ function updateCollapsedListHint() {
 
   const rail = activeBtn.closest('header[data-testid="chatlist-header"]');
   const railRect = rail?.getBoundingClientRect();
-  const leftPos = railRect && railRect.right > 0 ? railRect.right + 10 : 74;
+  const leftPos = bottomNavBar
+    ? Math.max(12, Math.min(window.innerWidth - 160, rect.left))
+    : railRect && railRect.right > 0
+      ? railRect.right + 10
+      : 74;
+  const topPos = bottomNavBar && railRect
+    ? Math.max(24, railRect.top - 22)
+    : rect.top + rect.height / 2;
 
   const mainScreen = document.querySelector('[data-testid="wa-web-main-screen"]');
   const container = mainScreen || document.body;
+
+  const arrowSvg = bottomNavBar
+    ? `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14"></path>
+        <path d="m19 12-7 7-7-7"></path>
+      </svg>`
+    : `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5"></path>
+        <path d="m12 19-7-7 7-7"></path>
+      </svg>`;
 
   let hint = existing;
   if (!hint) {
@@ -83,13 +113,7 @@ function updateCollapsedListHint() {
     hint.className = 'wa-collapsed-list-hint';
     hint.type = 'button';
     hint.setAttribute('aria-label', 'Click to open list');
-    hint.innerHTML = `
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 12H5"></path>
-        <path d="m12 19-7-7 7-7"></path>
-      </svg>
-      <span>Click to open list</span>
-    `;
+    hint.innerHTML = `${arrowSvg}<span>Click to open list</span>`;
     hint.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -101,12 +125,22 @@ function updateCollapsedListHint() {
       }
     });
     container?.appendChild(hint);
-  } else if (container && hint.parentElement !== container) {
-    container.appendChild(hint);
+  } else {
+    const existingSvg = hint.querySelector('svg');
+    if (existingSvg) {
+      const nextMode = bottomNavBar ? 'down' : 'left';
+      if (hint.getAttribute('data-arrow-dir') !== nextMode) {
+        hint.innerHTML = `${arrowSvg}<span>Click to open list</span>`;
+      }
+    }
+    if (container && hint.parentElement !== container) {
+      container.appendChild(hint);
+    }
   }
+  hint.setAttribute('data-arrow-dir', bottomNavBar ? 'down' : 'left');
 
   hint.style.left = `${Math.round(leftPos)}px`;
-  hint.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+  hint.style.top = `${Math.round(topPos)}px`;
 }
 
 function isChatsCommunitiesOrChannelsTab() {
@@ -118,6 +152,7 @@ function updateLandscapeControls() {
   if (isPortraitActive || !isLandscapeSidebarCollapsed) {
     document.getElementById(COLLAPSED_HINT_ID)?.remove();
     document.documentElement?.removeAttribute('data-wallie-landscape-back');
+    updateBottomNavVisibility();
     return;
   }
   updateCollapsedListHint();
@@ -127,6 +162,7 @@ function updateLandscapeControls() {
   } else {
     document.documentElement?.removeAttribute('data-wallie-landscape-back');
   }
+  updateBottomNavVisibility();
 }
 
 function updateLandscapeSidebar() {
@@ -137,8 +173,517 @@ function updateLandscapeSidebar() {
     document.documentElement.removeAttribute('data-wallie-sidebar-collapsed');
   }
   updateLandscapeControls();
+  updateListResizeHandle();
   setTimeout(updateLandscapeControls, 50);
+  setTimeout(updateListResizeHandle, 50);
   window.dispatchEvent(new Event('resize'));
+}
+
+function clampListWidth(width, railOffset = 64) {
+  const minW = Math.max(180, Number(listMinWidth) || DEFAULT_LIST_MIN_WIDTH);
+  const maxW = Math.max(minW, Number(listMaxWidth) || DEFAULT_LIST_MAX_WIDTH);
+  const viewportCap = Math.max(minW, window.innerWidth - railOffset - 260);
+  const effectiveMax = Math.min(maxW, viewportCap);
+  return Math.round(Math.min(effectiveMax, Math.max(minW, width)));
+}
+
+function getActiveListPaneElement() {
+  const drawerLeft = document.querySelector('[data-testid="drawer-left"]');
+  if (drawerLeft && drawerLeft.querySelector('header')) {
+    const r = drawerLeft.getBoundingClientRect();
+    if (r.width > 10 && r.height > 10) return drawerLeft;
+  }
+  const c3 = document.querySelector(
+    '[data-testid="wa-web-main-screen"] > div > div:has(> [data-testid="drawer-left"]) + div'
+  );
+  if (c3) {
+    const r = c3.getBoundingClientRect();
+    if (r.width > 10 && r.height > 10) return c3;
+  }
+  return null;
+}
+
+function applyListWidthSettings() {
+  const root = document.documentElement;
+  if (!root) return;
+
+  if (listWidthLocked) {
+    root.setAttribute('data-wallie-list-locked', 'true');
+  } else {
+    root.removeAttribute('data-wallie-list-locked');
+  }
+
+  if (typeof listCustomWidth === 'number' && listCustomWidth > 0) {
+    const activePane = getActiveListPaneElement();
+    const railOffset = activePane ? activePane.getBoundingClientRect().left : 64;
+    const clamped = clampListWidth(listCustomWidth, railOffset);
+    root.setAttribute('data-wallie-custom-list-width', 'true');
+    root.style.setProperty('--wallie-list-width', `${clamped}px`);
+  } else {
+    root.removeAttribute('data-wallie-custom-list-width');
+    root.style.removeProperty('--wallie-list-width');
+  }
+
+  updateListResizeHandle();
+}
+
+function updateListResizeHandle() {
+  const root = document.documentElement;
+  if (!root) return;
+
+  if (hasOpenFullscreenDrawer()) {
+    root.setAttribute('data-wallie-fullscreen-drawer', 'true');
+  } else {
+    root.removeAttribute('data-wallie-fullscreen-drawer');
+  }
+
+  syncBottomNavWidth();
+
+  let handle = document.getElementById(LIST_RESIZE_HANDLE_ID);
+  const shouldShow =
+    !isPortraitActive &&
+    !isLandscapeSidebarCollapsed &&
+    !listWidthLocked &&
+    !hasOpenFullscreenDrawer();
+
+  if (!shouldShow) {
+    if (handle) handle.style.display = 'none';
+    return;
+  }
+
+  const listPane = getActiveListPaneElement();
+  if (!listPane) {
+    if (handle) handle.style.display = 'none';
+    return;
+  }
+
+  const rect = listPane.getBoundingClientRect();
+  if (!rect || rect.width <= 0) {
+    if (handle) handle.style.display = 'none';
+    return;
+  }
+
+  const container =
+    document.querySelector('[data-testid="wa-web-main-screen"] > div') ||
+    document.querySelector('.app-wrapper-web') ||
+    document.body ||
+    document.documentElement;
+
+  if (!handle) {
+    handle = document.createElement('div');
+    handle.id = LIST_RESIZE_HANDLE_ID;
+    handle.className = 'wa-list-resize-handle';
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-label', 'Resize chat list pane');
+    container?.appendChild(handle);
+    attachListResizeHandleListeners(handle);
+  } else if (container && handle.parentElement !== container) {
+    container.appendChild(handle);
+  }
+
+  const containerLeft = container?.getBoundingClientRect?.().left || 0;
+  handle.style.display = 'block';
+  handle.style.left = `${Math.round(rect.right - containerLeft)}px`;
+  syncBottomNavWidth(rect.width);
+}
+
+function syncBottomNavWidth(explicitWidth) {
+  const root = document.documentElement;
+  if (!root) return;
+  if (!bottomNavBar || isPortraitActive) {
+    root.style.removeProperty('--wallie-bottom-nav-width');
+    return;
+  }
+  let width = explicitWidth;
+  if (!(typeof width === 'number' && width > 0)) {
+    const listPane = getActiveListPaneElement();
+    if (listPane) {
+      width = listPane.getBoundingClientRect().width;
+    } else if (typeof listCustomWidth === 'number' && listCustomWidth > 0) {
+      width = listCustomWidth;
+    }
+  }
+  if (typeof width === 'number' && width > 0) {
+    root.style.setProperty('--wallie-bottom-nav-width', `${Math.round(width)}px`);
+  }
+}
+
+function getNavbarScrollContainer() {
+  const rail = document.querySelector(
+    '[data-testid="wa-web-main-screen"] > div > header[data-testid="chatlist-header"]'
+  );
+  if (!rail) return { rail: null, scroller: null };
+  return { rail, scroller: rail.firstElementChild };
+}
+
+function updateBottomNavScrollButtons() {
+  const { rail, scroller } = getNavbarScrollContainer();
+  if (!rail || !scroller) return;
+
+  let leftBtn = rail.querySelector('.wa-bottom-nav-scroll-left');
+  let rightBtn = rail.querySelector('.wa-bottom-nav-scroll-right');
+
+  if (!bottomNavBar) {
+    document.documentElement?.removeAttribute('data-wallie-bottom-nav-crowded');
+    if (leftBtn) leftBtn.classList.remove('is-visible');
+    if (rightBtn) rightBtn.classList.remove('is-visible');
+    return;
+  }
+
+  if (!rail.__waBottomNavBound) {
+    rail.__waBottomNavBound = true;
+    scroller.addEventListener('scroll', updateBottomNavScrollButtons, { passive: true });
+    rail.addEventListener('pointerover', (e) => {
+      const item = e.target?.closest?.('[data-navbar-item="true"]');
+      if (item) {
+        activeBottomNavItem = item;
+        repositionBottomNavTooltips();
+      }
+    });
+    rail.addEventListener('pointerout', (e) => {
+      const item = e.target?.closest?.('[data-navbar-item="true"]');
+      if (item && !item.contains(e.relatedTarget)) {
+        if (activeBottomNavItem === item) activeBottomNavItem = null;
+      }
+    });
+    rail.addEventListener('focusin', (e) => {
+      const item = e.target?.closest?.('[data-navbar-item="true"]');
+      if (item) {
+        activeBottomNavItem = item;
+        repositionBottomNavTooltips();
+      }
+    });
+    rail.addEventListener('focusout', (e) => {
+      const item = e.target?.closest?.('[data-navbar-item="true"]');
+      if (item && !item.contains(e.relatedTarget)) {
+        if (activeBottomNavItem === item) activeBottomNavItem = null;
+      }
+    });
+    rail.addEventListener('keydown', (e) => {
+      if (!bottomNavBar) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') {
+        return;
+      }
+      const items = Array.from(rail.querySelectorAll('[data-navbar-item="true"]'));
+      if (items.length === 0) return;
+      const currentIdx = items.indexOf(document.activeElement);
+      if (currentIdx === -1) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      let nextIdx = currentIdx;
+      if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % items.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + items.length) % items.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = items.length - 1;
+
+      const targetItem = items[nextIdx];
+      targetItem.focus();
+      targetItem.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    });
+  }
+
+  const createScrollBtn = (dir) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `wa-bottom-nav-scroll-btn wa-bottom-nav-scroll-${dir}`;
+    btn.setAttribute(
+      'aria-label',
+      dir === 'left' ? 'Scroll navigation bar left' : 'Scroll navigation bar right'
+    );
+    btn.setAttribute('title', dir === 'left' ? 'Scroll left' : 'Scroll right');
+    btn.innerHTML =
+      dir === 'left'
+        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const instant = document.documentElement?.getAttribute('data-wallie-no-animations') === 'true';
+      scroller.scrollBy({
+        left: dir === 'left' ? -140 : 140,
+        behavior: instant ? 'auto' : 'smooth'
+      });
+    });
+    rail.appendChild(btn);
+    return btn;
+  };
+
+  if (!leftBtn) leftBtn = createScrollBtn('left');
+  if (!rightBtn) rightBtn = createScrollBtn('right');
+
+  const visibleItems = Array.from(rail.querySelectorAll('[data-navbar-item="true"]')).filter(
+    (el) => el.getBoundingClientRect().width > 0
+  );
+  const totalItemsWidth = visibleItems.reduce(
+    (sum, el) => sum + el.getBoundingClientRect().width,
+    0
+  );
+  const isCrowded =
+    scroller.clientWidth > 0 &&
+    scroller.scrollWidth > scroller.clientWidth + 4 &&
+    totalItemsWidth > scroller.clientWidth - 4;
+  const canScrollLeft = isCrowded && scroller.scrollLeft > 1;
+  const canScrollRight =
+    isCrowded && scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1;
+
+  if (isCrowded) {
+    document.documentElement?.setAttribute('data-wallie-bottom-nav-crowded', 'true');
+  } else {
+    document.documentElement?.removeAttribute('data-wallie-bottom-nav-crowded');
+  }
+
+  leftBtn.classList.toggle('is-visible', canScrollLeft);
+  rightBtn.classList.toggle('is-visible', canScrollRight);
+}
+
+function scheduleBottomNavScrollUpdate() {
+  requestAnimationFrame(() => {
+    updateBottomNavScrollButtons();
+  });
+}
+
+function repositionBottomNavTooltips() {
+  const tooltips = document.querySelectorAll('[role="tooltip"]');
+  if (tooltips.length === 0) return;
+
+  if (!bottomNavBar) {
+    for (const tt of tooltips) {
+      const container = tt.closest('.xu96u03, [style*="position: fixed"]');
+      if (container?.hasAttribute('data-wallie-bottom-tooltip')) {
+        container.removeAttribute('data-wallie-bottom-tooltip');
+        container.style.removeProperty('--wa-tt-x');
+        container.style.removeProperty('--wa-tt-y');
+      }
+    }
+    return;
+  }
+
+  const rail = document.querySelector(
+    '[data-testid="wa-web-main-screen"] > div > header[data-testid="chatlist-header"]'
+  );
+  if (!rail) return;
+  const railRect = rail.getBoundingClientRect();
+
+  for (const tt of tooltips) {
+    const container = tt.closest('.xu96u03, [style*="position: fixed"]');
+    if (!container) continue;
+
+    // Only reposition tooltips that belong to the bottom navigation bar buttons
+    let targetBtn = activeBottomNavItem;
+    if (!targetBtn) {
+      const tr = container.getBoundingClientRect();
+      if (tr.bottom >= railRect.top - 12 && tr.top <= railRect.bottom + 12) {
+        const items = Array.from(rail.querySelectorAll('[data-navbar-item="true"]'));
+        targetBtn =
+          items.find((btn) => {
+            const br = btn.getBoundingClientRect();
+            return br.width > 0 && Math.abs(br.right - tr.left) <= 28;
+          }) || null;
+      }
+    }
+
+    if (!targetBtn) {
+      if (container.hasAttribute('data-wallie-bottom-tooltip')) {
+        container.removeAttribute('data-wallie-bottom-tooltip');
+        container.style.removeProperty('--wa-tt-x');
+        container.style.removeProperty('--wa-tt-y');
+      }
+      continue;
+    }
+
+    const br = targetBtn.getBoundingClientRect();
+    const tr = container.getBoundingClientRect();
+    if (br.width <= 0 || tr.width <= 0) continue;
+
+    const x = Math.round(
+      Math.max(6, Math.min(window.innerWidth - tr.width - 6, br.left + br.width / 2 - tr.width / 2))
+    );
+    const y = Math.round(Math.max(6, br.top - tr.height - 8));
+
+    container.setAttribute('data-wallie-bottom-tooltip', 'true');
+    container.style.setProperty('--wa-tt-x', `${x}px`);
+    container.style.setProperty('--wa-tt-y', `${y}px`);
+  }
+}
+
+function isElementVisible(el) {
+  if (!el) return false;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
+function getActiveRightPaneForBottomNavHide() {
+  if (hasOpenFullscreenDrawer()) {
+    return document.querySelector('[data-testid="drawer-fullscreen"]');
+  }
+  if (hasOpenRightDrawer()) {
+    return document.querySelector('[data-testid="drawer-right"]');
+  }
+  if (hasOpenMiddleDrawerDetail()) {
+    return document.querySelector('[data-testid="drawer-middle"]');
+  }
+  if (hasOpenConversation()) {
+    return document.querySelector('#main');
+  }
+  return null;
+}
+
+function hasVisibleBackOrCloseInPane(pane) {
+  if (!pane) return false;
+  const candidates = pane.querySelectorAll(
+    'header .wa-back-button, header button[aria-label="Back"], header button[aria-label="Close"], header [data-testid="back"], button[aria-label="Close"], [role="button"][aria-label="Close"], [role="button"][aria-label="Back"]'
+  );
+  for (const btn of candidates) {
+    if (isElementVisible(btn)) return true;
+  }
+  return false;
+}
+
+function updateBottomNavVisibility() {
+  const root = document.documentElement;
+  if (!root) return;
+
+  if (!bottomNavBar) {
+    root.removeAttribute('data-wallie-hide-bottom-nav');
+    return;
+  }
+
+  const inPortraitRightPane =
+    isPortraitActive && (currentViewState === 'chat' || currentViewState === 'info');
+  const inLandscapeCollapsed = !isPortraitActive && isLandscapeSidebarCollapsed;
+
+  let shouldHide = false;
+  if (inPortraitRightPane || inLandscapeCollapsed) {
+    const activePane = getActiveRightPaneForBottomNavHide();
+    if (activePane && hasVisibleBackOrCloseInPane(activePane)) {
+      shouldHide = true;
+    }
+  }
+
+  if (shouldHide) {
+    root.setAttribute('data-wallie-hide-bottom-nav', 'true');
+  } else {
+    root.removeAttribute('data-wallie-hide-bottom-nav');
+  }
+}
+
+function applyBottomNavBar(enabled) {
+  bottomNavBar = !!enabled;
+  const root = document.documentElement;
+  if (root) {
+    if (bottomNavBar) {
+      root.setAttribute('data-wallie-bottom-nav', 'true');
+    } else {
+      root.removeAttribute('data-wallie-bottom-nav');
+    }
+  }
+  syncBottomNavWidth();
+  updateBottomNavVisibility();
+  updateBottomNavScrollButtons();
+  scheduleBottomNavScrollUpdate();
+  updateCollapsedListHint();
+  requestAnimationFrame(() => {
+    updateCollapsedListHint();
+  });
+  applyListWidthSettings();
+  window.dispatchEvent(new Event('resize'));
+}
+
+function applyHideMetaAiButton(hidden) {
+  hideMetaAiButton = !!hidden;
+  const root = document.documentElement;
+  if (root) {
+    if (hideMetaAiButton) {
+      root.setAttribute('data-wallie-hide-meta-ai', 'true');
+    } else {
+      root.removeAttribute('data-wallie-hide-meta-ai');
+    }
+  }
+  updateBottomNavScrollButtons();
+  scheduleBottomNavScrollUpdate();
+}
+
+function attachListResizeHandleListeners(handle) {
+  let activeLeft = 64;
+  let pendingWidth = null;
+  let rafId = null;
+
+  const flushWidth = () => {
+    rafId = null;
+    if (pendingWidth === null) return;
+    document.documentElement?.setAttribute('data-wallie-custom-list-width', 'true');
+    document.documentElement?.style.setProperty('--wallie-list-width', `${pendingWidth}px`);
+    const listPane = getActiveListPaneElement();
+    if (listPane) {
+      const w = listPane.getBoundingClientRect().width;
+      const containerLeft = handle.parentElement?.getBoundingClientRect?.().left || 0;
+      handle.style.left = `${Math.round(listPane.getBoundingClientRect().right - containerLeft)}px`;
+      syncBottomNavWidth(w);
+      updateBottomNavScrollButtons();
+    }
+  };
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || listWidthLocked || isPortraitActive || isLandscapeSidebarCollapsed) return;
+    const listPane = getActiveListPaneElement();
+    if (!listPane) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    activeLeft = listPane.getBoundingClientRect().left;
+    isDraggingListResize = true;
+    handle.classList.add('is-dragging');
+    document.documentElement?.setAttribute('data-wallie-resizing-list', 'true');
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch {}
+
+    const onPointerMove = (moveEvent) => {
+      if (!isDraggingListResize) return;
+      const rawWidth = moveEvent.clientX - activeLeft;
+      pendingWidth = clampListWidth(rawWidth, activeLeft);
+      if (rafId === null) {
+        rafId = requestAnimationFrame(flushWidth);
+      }
+    };
+
+    const finishDrag = (endEvent) => {
+      if (!isDraggingListResize) return;
+      isDraggingListResize = false;
+      handle.classList.remove('is-dragging');
+      document.documentElement?.removeAttribute('data-wallie-resizing-list');
+      try {
+        handle.releasePointerCapture(endEvent.pointerId);
+      } catch {}
+
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishDrag, true);
+      window.removeEventListener('pointercancel', finishDrag, true);
+
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (pendingWidth !== null) {
+        listCustomWidth = pendingWidth;
+        flushWidth();
+        pendingWidth = null;
+        try {
+          chrome.storage?.local?.set?.({ listCustomWidth });
+        } catch {}
+        window.dispatchEvent(new Event('resize'));
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', finishDrag, true);
+    window.addEventListener('pointercancel', finishDrag, true);
+  });
 }
 
 function hasOpenConversation() {
@@ -208,6 +753,7 @@ function updatePortraitState() {
       document.documentElement.removeAttribute('data-portrait-view');
       updateLandscapeSidebar();
     }
+    updateBottomNavVisibility();
     window.dispatchEvent(new Event('resize'));
   }
 }
@@ -523,6 +1069,12 @@ function setupEventListeners() {
   window.addEventListener('resize', () => {
     updatePortraitState();
     updateLandscapeControls();
+    syncBottomNavWidth();
+    updateBottomNavScrollButtons();
+    scheduleBottomNavScrollUpdate();
+    if (!isDraggingListResize) {
+      applyListWidthSettings();
+    }
     if (isPortraitActive) updateCollapsedListHint();
   });
 
@@ -534,8 +1086,16 @@ function setupEventListeners() {
   } catch {}
 
   const observer = new MutationObserver(() => {
+    updateBottomNavScrollButtons();
+    if (bottomNavBar) {
+      repositionBottomNavTooltips();
+      updateBottomNavVisibility();
+    }
     if (!isPortraitActive) {
       updateLandscapeControls();
+      if (!isDraggingListResize) {
+        updateListResizeHandle();
+      }
       return;
     }
     lockMainScreenScroll();
@@ -587,20 +1147,54 @@ function applyDisableAnimations(disabled) {
 
 function initSettings() {
   try {
-    chrome.storage?.local?.get?.(['layoutMode', 'customWallpaper', 'disableAnimations'], (items) => {
-      if (items) {
-        if (items.layoutMode) {
-          currentMode = items.layoutMode;
-          updatePortraitState();
-        }
-        if (items.customWallpaper !== undefined) {
-          applyCustomWallpaper(items.customWallpaper);
-        }
-        if (items.disableAnimations !== undefined) {
-          applyDisableAnimations(items.disableAnimations);
+    chrome.storage?.local?.get?.(
+      [
+        'layoutMode',
+        'customWallpaper',
+        'disableAnimations',
+        'listCustomWidth',
+        'listMinWidth',
+        'listMaxWidth',
+        'listWidthLocked',
+        'bottomNavBar',
+        'hideMetaAiButton'
+      ],
+      (items) => {
+        if (items) {
+          if (items.layoutMode) {
+            currentMode = items.layoutMode;
+            updatePortraitState();
+          }
+          if (items.customWallpaper !== undefined) {
+            applyCustomWallpaper(items.customWallpaper);
+          }
+          if (items.disableAnimations !== undefined) {
+            applyDisableAnimations(items.disableAnimations);
+          }
+          if (items.bottomNavBar !== undefined) {
+            applyBottomNavBar(items.bottomNavBar);
+          }
+          if (items.hideMetaAiButton !== undefined) {
+            applyHideMetaAiButton(items.hideMetaAiButton);
+          }
+          if (typeof items.listMinWidth === 'number' && items.listMinWidth >= 180) {
+            listMinWidth = items.listMinWidth;
+          }
+          if (typeof items.listMaxWidth === 'number' && items.listMaxWidth >= listMinWidth) {
+            listMaxWidth = items.listMaxWidth;
+          }
+          if (items.listWidthLocked !== undefined) {
+            listWidthLocked = !!items.listWidthLocked;
+          }
+          if (typeof items.listCustomWidth === 'number' && items.listCustomWidth > 0) {
+            listCustomWidth = items.listCustomWidth;
+          } else {
+            listCustomWidth = null;
+          }
+          applyListWidthSettings();
         }
       }
-    });
+    );
 
     chrome.storage?.onChanged?.addListener((changes, area) => {
       if (area === 'local') {
@@ -613,6 +1207,35 @@ function initSettings() {
         }
         if (changes.disableAnimations !== undefined) {
           applyDisableAnimations(changes.disableAnimations.newValue || false);
+        }
+        if (changes.bottomNavBar !== undefined) {
+          applyBottomNavBar(changes.bottomNavBar.newValue || false);
+        }
+        if (changes.hideMetaAiButton !== undefined) {
+          applyHideMetaAiButton(changes.hideMetaAiButton.newValue || false);
+        }
+        let listConfigChanged = false;
+        if (changes.listMinWidth !== undefined) {
+          const val = Number(changes.listMinWidth.newValue);
+          listMinWidth = Number.isFinite(val) && val >= 180 ? val : DEFAULT_LIST_MIN_WIDTH;
+          listConfigChanged = true;
+        }
+        if (changes.listMaxWidth !== undefined) {
+          const val = Number(changes.listMaxWidth.newValue);
+          listMaxWidth = Number.isFinite(val) && val >= listMinWidth ? val : DEFAULT_LIST_MAX_WIDTH;
+          listConfigChanged = true;
+        }
+        if (changes.listWidthLocked !== undefined) {
+          listWidthLocked = !!changes.listWidthLocked.newValue;
+          listConfigChanged = true;
+        }
+        if (changes.listCustomWidth !== undefined) {
+          const val = changes.listCustomWidth.newValue;
+          listCustomWidth = typeof val === 'number' && val > 0 ? val : null;
+          listConfigChanged = true;
+        }
+        if (listConfigChanged) {
+          applyListWidthSettings();
         }
       }
     });
@@ -701,3 +1324,4 @@ lockMainScreenScroll();
 setupEventListeners();
 setupFullscreenRecovery();
 initSettings();
+updateListResizeHandle();

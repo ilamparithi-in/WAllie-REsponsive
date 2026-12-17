@@ -8,6 +8,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const modeDisabled = document.getElementById('mode-disabled');
   const modeDesc = document.getElementById('mode-desc');
   const disableAnimations = document.getElementById('toggle-disable-animations');
+  const toggleListLocked = document.getElementById('toggle-list-locked');
+  const resetListWidthBtn = document.getElementById('reset-list-width-btn');
+  const listWidthStatus = document.getElementById('list-width-status');
+  const inputListMinWidth = document.getElementById('input-list-min-width');
+  const inputListMaxWidth = document.getElementById('input-list-max-width');
+  const toggleBottomNavBar = document.getElementById('toggle-bottom-nav-bar');
+  const toggleHideMetaAi = document.getElementById('toggle-hide-meta-ai');
   const wallpaperPreview = document.getElementById('wallpaper-preview');
   const fileInput = document.getElementById('wallpaper-file-input');
   const clearWallpaperBtn = document.getElementById('clear-wallpaper-btn');
@@ -39,15 +46,58 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  chrome.storage?.local?.get?.(['layoutMode', 'disableAnimations', 'customWallpaper'], (items) => {
-    if (items) {
-      updateLayoutModeUI(items.layoutMode || 'auto');
-      if (disableAnimations) {
-        disableAnimations.checked = !!items.disableAnimations;
-      }
-      updateWallpaperUI(items.customWallpaper);
+  function updateListWidthStatusUI(customWidth) {
+    const hasCustom = typeof customWidth === 'number' && customWidth > 0;
+    if (listWidthStatus) {
+      listWidthStatus.textContent = hasCustom ? `${Math.round(customWidth)}px` : 'Default (30%)';
     }
-  });
+    if (resetListWidthBtn) {
+      resetListWidthBtn.disabled = !hasCustom;
+    }
+  }
+
+  chrome.storage?.local?.get?.(
+    [
+      'layoutMode',
+      'disableAnimations',
+      'customWallpaper',
+      'listCustomWidth',
+      'listMinWidth',
+      'listMaxWidth',
+      'listWidthLocked',
+      'bottomNavBar',
+      'hideMetaAiButton'
+    ],
+    (items) => {
+      if (items) {
+        updateLayoutModeUI(items.layoutMode || 'auto');
+        if (disableAnimations) {
+          disableAnimations.checked = !!items.disableAnimations;
+        }
+        if (toggleBottomNavBar) {
+          toggleBottomNavBar.checked = !!items.bottomNavBar;
+        }
+        if (toggleHideMetaAi) {
+          toggleHideMetaAi.checked = !!items.hideMetaAiButton;
+        }
+        if (toggleListLocked) {
+          toggleListLocked.checked = !!items.listWidthLocked;
+        }
+        if (inputListMinWidth) {
+          inputListMinWidth.value = String(
+            typeof items.listMinWidth === 'number' && items.listMinWidth >= 180 ? items.listMinWidth : 260
+          );
+        }
+        if (inputListMaxWidth) {
+          inputListMaxWidth.value = String(
+            typeof items.listMaxWidth === 'number' && items.listMaxWidth >= 240 ? items.listMaxWidth : 640
+          );
+        }
+        updateListWidthStatusUI(items.listCustomWidth);
+        updateWallpaperUI(items.customWallpaper);
+      }
+    }
+  );
 
   const handleModeChange = (e) => {
     const mode = e.target.value;
@@ -61,6 +111,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   disableAnimations?.addEventListener('change', (e) => {
     chrome.storage?.local?.set?.({ disableAnimations: e.target.checked });
+  });
+
+  toggleListLocked?.addEventListener('change', (e) => {
+    chrome.storage?.local?.set?.({ listWidthLocked: e.target.checked });
+  });
+
+  resetListWidthBtn?.addEventListener('click', () => {
+    chrome.storage?.local?.set?.({ listCustomWidth: null });
+    updateListWidthStatusUI(null);
+  });
+
+  const saveWidthBounds = () => {
+    const minRaw = parseInt(inputListMinWidth?.value || '260', 10);
+    const maxRaw = parseInt(inputListMaxWidth?.value || '640', 10);
+    const minW = Math.max(180, Math.min(800, Number.isFinite(minRaw) ? minRaw : 260));
+    const maxW = Math.max(minW, Math.min(1400, Number.isFinite(maxRaw) ? maxRaw : 640));
+    if (inputListMinWidth) inputListMinWidth.value = String(minW);
+    if (inputListMaxWidth) inputListMaxWidth.value = String(maxW);
+    chrome.storage?.local?.set?.({ listMinWidth: minW, listMaxWidth: maxW });
+  };
+
+  inputListMinWidth?.addEventListener('change', saveWidthBounds);
+  inputListMaxWidth?.addEventListener('change', saveWidthBounds);
+
+  toggleBottomNavBar?.addEventListener('change', (e) => {
+    chrome.storage?.local?.set?.({ bottomNavBar: e.target.checked });
+  });
+
+  toggleHideMetaAi?.addEventListener('change', (e) => {
+    chrome.storage?.local?.set?.({ hideMetaAiButton: e.target.checked });
   });
 
   fileInput?.addEventListener('change', async (e) => {

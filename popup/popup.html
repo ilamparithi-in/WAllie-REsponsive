@@ -67,6 +67,90 @@
       </div>
     </div>
 
+    <!-- Resizable List Pane Section -->
+    <div class="card" id="list-pane-card">
+      <div class="card-header">
+        <div class="card-title-row">
+          <span class="card-title">Resizable List Pane</span>
+          <span class="status-pill" id="list-width-status">Default (30%)</span>
+        </div>
+        <p class="card-desc">
+          Drag the divider between the chat list and conversation pane in landscape mode.
+        </p>
+      </div>
+
+      <div class="card-toggle-row">
+        <div class="toggle-info">
+          <label for="toggle-list-locked" class="toggle-label">Lock Chat List Width</label>
+          <span class="toggle-desc">Prevent accidental dragging of the list pane border</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-list-locked">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="card-action-row">
+        <button id="reset-list-width-btn" class="btn btn-neutral" type="button">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Reset to Default Width</span>
+        </button>
+      </div>
+
+      <details class="advanced-settings" id="list-advanced-settings">
+        <summary class="advanced-summary">Advanced Settings (Width Bounds)</summary>
+        <div class="advanced-body">
+          <div class="bounds-grid">
+            <label class="bound-field" for="input-list-min-width">
+              <span class="bound-label">Min Width (px)</span>
+              <input type="number" id="input-list-min-width" min="180" max="800" step="10" value="260">
+            </label>
+            <label class="bound-field" for="input-list-max-width">
+              <span class="bound-label">Max Width (px)</span>
+              <input type="number" id="input-list-max-width" min="240" max="1400" step="10" value="640">
+            </label>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Navigation Rail Section -->
+    <div class="card" id="navigation-rail-card">
+      <div class="card-header">
+        <div class="card-title-row">
+          <span class="card-title">Navigation Rail</span>
+        </div>
+        <p class="card-desc">
+          Customize placement of the WhatsApp Web navigation bar.
+        </p>
+      </div>
+
+      <div class="card-toggle-row">
+        <div class="toggle-info">
+          <label for="toggle-bottom-nav-bar" class="toggle-label">Bottom Navigation Bar</label>
+          <span class="toggle-desc">Move navigation items to a Material bottom bar with compact scroll buttons</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-bottom-nav-bar">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="card-toggle-row">
+        <div class="toggle-info">
+          <label for="toggle-hide-meta-ai" class="toggle-label">Disable Meta AI Button</label>
+          <span class="toggle-desc">Hide the Meta AI button from the navigation bar</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-hide-meta-ai">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
     <!-- Chat Wallpaper Section -->
     <div class="card">
       <div class="card-header">
