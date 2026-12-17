@@ -370,7 +370,53 @@ html:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"] .a
   background-color: var(--background-default-active, rgba(255, 255, 255, 0.12));
 }
 
-html:not([data-wallie-portrait="true"]) .wa-back-button {
+html:not([data-wallie-portrait="true"]):not([data-wallie-sidebar-collapsed="true"]) .wa-back-button,
+html:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"]:not([data-wallie-landscape-back="true"]) .wa-back-button {
+  display: none !important;
+}
+
+/* Collapsed List Hint */
+.wa-collapsed-list-hint {
+  position: fixed !important;
+  z-index: 450 !important;
+  transform: translateY(-50%) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 4px 6px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #54656f !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  transition: color 0.15s ease !important;
+}
+
+body.dark .wa-collapsed-list-hint {
+  color: #8696a0 !important;
+}
+
+.wa-collapsed-list-hint:hover {
+  color: #111b21 !important;
+}
+
+body.dark .wa-collapsed-list-hint:hover {
+  color: #e9edef !important;
+}
+
+.wa-collapsed-list-hint svg {
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+
+html[data-wallie-portrait="true"]:not([data-portrait-view="chat"]) .wa-collapsed-list-hint,
+html:not([data-wallie-portrait="true"]):not([data-wallie-sidebar-collapsed="true"]) .wa-collapsed-list-hint {
   display: none !important;
 }
 

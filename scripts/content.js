@@ -4,6 +4,7 @@
  */
 
 const BACK_BTN_CLASS = 'wa-back-button';
+const COLLAPSED_HINT_ID = 'wa-collapsed-list-hint';
 const WALLPAPER_STYLE_ID = 'wa-custom-wallpaper-style';
 
 let currentMode = 'auto';
@@ -27,6 +28,104 @@ function setPortraitViewState(view) {
     if (previousState !== view || currentStateAttr !== view) {
       window.dispatchEvent(new Event('resize'));
     }
+    updateCollapsedListHint();
+    setTimeout(updateCollapsedListHint, 50);
+  }
+}
+
+function hasOpenFullscreenDrawer() {
+  const fs = document.querySelector('[data-testid="drawer-fullscreen"]');
+  return !!(fs && fs.querySelector('header, button, [role="button"], img, video'));
+}
+
+function updateCollapsedListHint() {
+  const existing = document.getElementById(COLLAPSED_HINT_ID);
+  const isListCollapsed = isPortraitActive
+    ? currentViewState === 'chat'
+    : isLandscapeSidebarCollapsed;
+  const shouldShow =
+    isListCollapsed &&
+    !hasOpenConversation() &&
+    !hasOpenMiddleDrawerDetail() &&
+    !hasOpenRightDrawer() &&
+    !hasOpenFullscreenDrawer();
+
+  if (!shouldShow) {
+    if (existing) existing.remove();
+    return;
+  }
+
+  const activeBtn = document.querySelector(
+    '[data-testid="wa-web-main-screen"] > div > header[data-testid="chatlist-header"] button[aria-pressed="true"]'
+  );
+  if (!activeBtn) {
+    if (existing) existing.remove();
+    return;
+  }
+
+  const rect = activeBtn.getBoundingClientRect();
+  if (!rect || rect.height === 0) {
+    if (existing) existing.remove();
+    return;
+  }
+
+  const rail = activeBtn.closest('header[data-testid="chatlist-header"]');
+  const railRect = rail?.getBoundingClientRect();
+  const leftPos = railRect && railRect.right > 0 ? railRect.right + 10 : 74;
+
+  const mainScreen = document.querySelector('[data-testid="wa-web-main-screen"]');
+  const container = mainScreen || document.body;
+
+  let hint = existing;
+  if (!hint) {
+    hint = document.createElement('button');
+    hint.id = COLLAPSED_HINT_ID;
+    hint.className = 'wa-collapsed-list-hint';
+    hint.type = 'button';
+    hint.setAttribute('aria-label', 'Click to open list');
+    hint.innerHTML = `
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5"></path>
+        <path d="m12 19-7-7 7-7"></path>
+      </svg>
+      <span>Click to open list</span>
+    `;
+    hint.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isPortraitActive) {
+        setPortraitViewState('list');
+      } else {
+        isLandscapeSidebarCollapsed = false;
+        updateLandscapeSidebar();
+      }
+    });
+    container?.appendChild(hint);
+  } else if (container && hint.parentElement !== container) {
+    container.appendChild(hint);
+  }
+
+  hint.style.left = `${Math.round(leftPos)}px`;
+  hint.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+}
+
+function isChatsCommunitiesOrChannelsTab() {
+  const tab = getActiveTabLabel();
+  return tab.includes('chat') || tab.includes('communit') || tab.includes('channel');
+}
+
+function updateLandscapeControls() {
+  if (isPortraitActive || !isLandscapeSidebarCollapsed) {
+    document.getElementById(COLLAPSED_HINT_ID)?.remove();
+    document.documentElement?.removeAttribute('data-wallie-landscape-back');
+    return;
+  }
+  updateCollapsedListHint();
+  if (hasOpenConversation() && isChatsCommunitiesOrChannelsTab()) {
+    document.documentElement?.setAttribute('data-wallie-landscape-back', 'true');
+    injectBackButton();
+  } else {
+    document.documentElement?.removeAttribute('data-wallie-landscape-back');
   }
 }
 
@@ -37,7 +136,30 @@ function updateLandscapeSidebar() {
   } else {
     document.documentElement.removeAttribute('data-wallie-sidebar-collapsed');
   }
+  updateLandscapeControls();
+  setTimeout(updateLandscapeControls, 50);
   window.dispatchEvent(new Event('resize'));
+}
+
+function hasOpenConversation() {
+  return !!document.querySelector('#main');
+}
+
+function hasOpenMiddleDrawerDetail() {
+  const dm = document.querySelector('[data-testid="drawer-middle"]');
+  return !!(dm && dm.querySelector('header'));
+}
+
+function hasOpenRightDrawer() {
+  const drawerRight = document.querySelector('[data-testid="drawer-right"]');
+  const isThreeColumns = document
+    .querySelector('[data-testid="wa-web-main-screen"] > div')
+    ?.classList.contains('three');
+  return !!(
+    isThreeColumns &&
+    drawerRight &&
+    (drawerRight.clientWidth > 10 || drawerRight.querySelector('header'))
+  );
 }
 
 function updatePortraitState() {
@@ -62,10 +184,25 @@ function updatePortraitState() {
   if (isPortraitActive !== shouldBePortrait) {
     isPortraitActive = shouldBePortrait;
     if (isPortraitActive) {
+      if (hasOpenRightDrawer()) {
+        currentViewState = 'info';
+      } else if (hasOpenConversation() || hasOpenMiddleDrawerDetail()) {
+        currentViewState = 'chat';
+      } else {
+        currentViewState = 'list';
+      }
       document.documentElement.setAttribute('data-wallie-portrait', 'true');
       document.documentElement.setAttribute('data-portrait-view', currentViewState);
       document.documentElement.removeAttribute('data-wallie-sidebar-collapsed');
+      document.documentElement.removeAttribute('data-wallie-landscape-back');
       lockMainScreenScroll();
+      updateCollapsedListHint();
+      setTimeout(updateCollapsedListHint, 50);
+      if (currentViewState === 'chat') {
+        injectBackButton();
+        setTimeout(injectBackButton, 50);
+        setTimeout(injectBackButton, 150);
+      }
     } else {
       document.documentElement.removeAttribute('data-wallie-portrait');
       document.documentElement.removeAttribute('data-portrait-view');
@@ -144,7 +281,12 @@ function createBackButton() {
   btn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setPortraitViewState('list');
+    if (isPortraitActive) {
+      setPortraitViewState('list');
+    } else if (isLandscapeSidebarCollapsed) {
+      isLandscapeSidebarCollapsed = false;
+      updateLandscapeSidebar();
+    }
   });
   return btn;
 }
@@ -304,12 +446,6 @@ function setupEventListeners() {
       );
       if (railButton) {
         if (railButton.getAttribute('aria-pressed') === 'true') {
-          if (getActiveTabLabel().includes('communit')) {
-            if (isPortraitActive && (currentViewState === 'chat' || currentViewState === 'info')) {
-              setPortraitViewState('list');
-            }
-            return;
-          }
           if (isPortraitActive) {
             if (currentViewState === 'chat' || currentViewState === 'info') {
               setPortraitViewState('list');
@@ -384,7 +520,11 @@ function setupEventListeners() {
     true
   );
 
-  window.addEventListener('resize', updatePortraitState);
+  window.addEventListener('resize', () => {
+    updatePortraitState();
+    updateLandscapeControls();
+    if (isPortraitActive) updateCollapsedListHint();
+  });
 
   try {
     const mqWidth = window.matchMedia('(max-width: 900px)');
@@ -394,7 +534,10 @@ function setupEventListeners() {
   } catch {}
 
   const observer = new MutationObserver(() => {
-    if (!isPortraitActive) return;
+    if (!isPortraitActive) {
+      updateLandscapeControls();
+      return;
+    }
     lockMainScreenScroll();
     const drawerRight = document.querySelector('[data-testid="drawer-right"]');
     const isThreeColumns = document
@@ -408,6 +551,7 @@ function setupEventListeners() {
     if (currentViewState === 'chat') {
       injectBackButton();
     }
+    updateCollapsedListHint();
   });
 
   const startObserving = () => {
