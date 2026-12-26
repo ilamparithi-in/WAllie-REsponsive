@@ -508,6 +508,202 @@ function repositionBottomNavTooltips() {
   }
 }
 
+// TEMPORARY WORKAROUND for upstream WhatsApp Web bug:
+// WAWebWrapperMessageDropdownMenuLoadable mounts BaseContextualLayer before
+// the menu items finish lazy-loading, so BaseContextualLayer locks
+// position="below" against a tiny initial height and its ResizeObserver only
+// repositions without re-running autoflip. BaseMenu also applies
+// Math.max(availableHeight, 360), preventing scroll clamping. The reaction
+// strip can also get stranded over the menu when the menu resizes/flips after
+// whenMenuPositionSettles() fires.
+const WA_MENU_VIEWPORT_MARGIN = 8;
+const WA_MENU_REACTION_GAP = 4;
+let contextMenuFixRaf = null;
+let contextMenuResizeObserver = null;
+const observedContextMenuEls = new WeakSet();
+
+function parseTranslatePx(transformStr) {
+  if (!transformStr) return null;
+  const pxMatch = transformStr.match(/translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/);
+  if (!pxMatch) return null;
+  const x = parseFloat(pxMatch[1]);
+  const y = parseFloat(pxMatch[2]);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const pctMatch = transformStr.match(
+    /translate\(\s*(-?[\d.]+px)\s*,\s*(-?[\d.]+px)\s*\)\s*translate\(\s*([^,)]+)\s*,\s*([^)]+)\s*\)/
+  );
+  return {
+    x,
+    y,
+    tx: pctMatch ? pctMatch[3].trim() : '0',
+    ty: pctMatch ? pctMatch[4].trim() : '0'
+  };
+}
+
+function getOpenReactionTrayWrapper() {
+  const dialogs = document.querySelectorAll('.app-wrapper-web > span > div [role="dialog"]');
+  for (const dialog of dialogs) {
+    if (!dialog.querySelector('[role="menu"]')) continue;
+    const wrapper = dialog.closest('.app-wrapper-web > span > div');
+    if (!wrapper || wrapper.hasAttribute('data-menu-content')) continue;
+    if (wrapper.querySelector('[data-menu-content="true"], input[placeholder*="Search emoji" i]')) {
+      continue;
+    }
+    if (getComputedStyle(wrapper).position !== 'absolute') continue;
+    const r = wrapper.getBoundingClientRect();
+    if (r.width >= 120 && r.width <= 450 && r.height >= 28 && r.height <= 80) {
+      return wrapper;
+    }
+  }
+  return null;
+}
+
+function repositionReactionTrayAroundMenu(menuContentEl, menuWasMoved, isMenuAbove) {
+  const tray = getOpenReactionTrayWrapper();
+  if (!tray || !menuContentEl) return;
+
+  const menuRect = menuContentEl.getBoundingClientRect();
+  const trayRect = tray.getBoundingClientRect();
+  if (menuRect.width <= 0 || menuRect.height <= 0 || trayRect.height <= 0) return;
+
+  const overlapsX = trayRect.left < menuRect.right + 8 && trayRect.right > menuRect.left - 8;
+  if (!overlapsX) return;
+
+  const vh = window.innerHeight;
+  const minTop = WA_MENU_VIEWPORT_MARGIN;
+  const maxBottom = vh - WA_MENU_VIEWPORT_MARGIN;
+
+  const fitsAbove = menuRect.top - WA_MENU_REACTION_GAP - trayRect.height >= minTop;
+  const fitsBelow = menuRect.bottom + WA_MENU_REACTION_GAP + trayRect.height <= maxBottom;
+
+  // Keep the reaction strip on the cursor side of the menu:
+  // - menu above cursor -> prefer strip below menu
+  // - menu below cursor -> prefer strip above menu
+  const placeBelow = isMenuAbove ? (fitsBelow || !fitsAbove) : (!fitsAbove && fitsBelow);
+  const placeAbove = !placeBelow && fitsAbove;
+
+  const overlapsY =
+    trayRect.top < menuRect.bottom + 2 && trayRect.bottom > menuRect.top - 2;
+  const isCurrentlyBelow = trayRect.top >= menuRect.bottom - 2;
+  const isCurrentlyAbove = trayRect.bottom <= menuRect.top + 2;
+
+  if (placeBelow && fitsBelow) {
+    const targetTop = Math.round(menuRect.bottom + WA_MENU_REACTION_GAP);
+    if (!menuWasMoved && !overlapsY && isCurrentlyBelow && Math.abs(trayRect.top - targetTop) <= 1) {
+      return;
+    }
+    tray.style.top = `${targetTop}px`;
+    tray.style.bottom = 'auto';
+    tray.style.transformOrigin = 'center top';
+    tray.setAttribute('data-wallie-reaction-repositioned', 'below');
+  } else if (placeAbove) {
+    const targetBottom = Math.round(vh - (menuRect.top - WA_MENU_REACTION_GAP));
+    const currentBottom = vh - trayRect.bottom;
+    if (!menuWasMoved && !overlapsY && isCurrentlyAbove && Math.abs(currentBottom - targetBottom) <= 1) {
+      return;
+    }
+    tray.style.bottom = `${targetBottom}px`;
+    tray.style.top = 'auto';
+    tray.style.transformOrigin = 'center bottom';
+    tray.setAttribute('data-wallie-reaction-repositioned', 'above');
+  }
+}
+
+function ensureContextMenuResizeObserver() {
+  if (contextMenuResizeObserver || typeof ResizeObserver !== 'function') return contextMenuResizeObserver;
+  contextMenuResizeObserver = new ResizeObserver(() => {
+    scheduleContextMenuPositionFix();
+  });
+  return contextMenuResizeObserver;
+}
+
+function fixOverflowingContextMenus() {
+  const menuContents = document.querySelectorAll('div.xu96u03 [data-menu-content="true"]');
+  if (menuContents.length === 0) return;
+
+  const vh = window.innerHeight;
+  const minTop = WA_MENU_VIEWPORT_MARGIN;
+  const maxBottom = vh - WA_MENU_VIEWPORT_MARGIN;
+  const ro = ensureContextMenuResizeObserver();
+
+  for (const menuContent of menuContents) {
+    const popup = menuContent.closest('div.xu96u03');
+    if (!popup || popup.querySelector('[role="tooltip"]')) continue;
+    if (!menuContent.querySelector('[role="menu"]')) continue;
+    if (getComputedStyle(popup).position !== 'fixed') continue;
+
+    if (ro && !observedContextMenuEls.has(menuContent)) {
+      observedContextMenuEls.add(menuContent);
+      ro.observe(menuContent);
+    }
+
+    const rect = popup.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+
+    const scrollArea = menuContent.querySelector('[role="menu"] div[style*="max-height"]');
+    const parsed = parseTranslatePx(popup.style.transform);
+    let menuWasMoved = false;
+    let isMenuAbove = !!(parsed && parsed.ty === '-100%');
+
+    if (rect.bottom > maxBottom && parsed) {
+      const anchorY = isMenuAbove
+        ? parsed.y
+        : parseFloat(popup.dataset.wallieMenuAnchorY || String(parsed.y));
+
+      if (!isMenuAbove && !popup.dataset.wallieMenuAnchorY) {
+        popup.dataset.wallieMenuAnchorY = String(parsed.y);
+      }
+
+      if (!isMenuAbove && anchorY - rect.height >= minTop) {
+        popup.style.transform = `translate(${Math.round(parsed.x)}px, ${Math.round(anchorY)}px) translate(${parsed.tx}, -100%)`;
+        popup.setAttribute('data-wallie-menu-flipped', 'above');
+        menuWasMoved = true;
+        isMenuAbove = true;
+      } else {
+        const spaceAbove = anchorY - minTop;
+        const spaceBelow = maxBottom - anchorY;
+        const flipAbove = spaceAbove > spaceBelow;
+        const available = flipAbove ? spaceAbove : spaceBelow;
+
+        if (flipAbove) {
+          popup.style.transform = `translate(${Math.round(parsed.x)}px, ${Math.round(anchorY)}px) translate(${parsed.tx}, -100%)`;
+          popup.setAttribute('data-wallie-menu-flipped', 'above-clamped');
+          isMenuAbove = true;
+        } else {
+          popup.style.transform = `translate(${Math.round(parsed.x)}px, ${Math.round(Math.min(anchorY, maxBottom - rect.height))}px) translate(${parsed.tx}, 0)`;
+          popup.setAttribute('data-wallie-menu-flipped', 'below-clamped');
+          isMenuAbove = false;
+        }
+        menuWasMoved = true;
+
+        if (scrollArea && available > 0) {
+          scrollArea.style.maxHeight = `${Math.max(120, Math.floor(available - 18))}px`;
+        }
+      }
+    } else if (rect.top < minTop && parsed) {
+      const clampedY = Math.round(minTop);
+      popup.style.transform = `translate(${Math.round(parsed.x)}px, ${clampedY}px) translate(${parsed.tx}, 0)`;
+      popup.setAttribute('data-wallie-menu-flipped', 'top-clamped');
+      menuWasMoved = true;
+      isMenuAbove = false;
+
+      if (scrollArea && rect.height > maxBottom - minTop) {
+        scrollArea.style.maxHeight = `${Math.max(120, Math.floor(maxBottom - minTop - 18))}px`;
+      }
+    }
+
+    repositionReactionTrayAroundMenu(menuContent, menuWasMoved, isMenuAbove);
+  }
+}
+
+function scheduleContextMenuPositionFix() {
+  if (contextMenuFixRaf !== null) return;
+  contextMenuFixRaf = requestAnimationFrame(() => {
+    contextMenuFixRaf = null;
+    fixOverflowingContextMenus();
+  });
+}
+
 function isElementVisible(el) {
   if (!el) return false;
   const cs = getComputedStyle(el);
@@ -1072,6 +1268,7 @@ function setupEventListeners() {
     syncBottomNavWidth();
     updateBottomNavScrollButtons();
     scheduleBottomNavScrollUpdate();
+    scheduleContextMenuPositionFix();
     if (!isDraggingListResize) {
       applyListWidthSettings();
     }
@@ -1091,6 +1288,7 @@ function setupEventListeners() {
       repositionBottomNavTooltips();
       updateBottomNavVisibility();
     }
+    scheduleContextMenuPositionFix();
     if (!isPortraitActive) {
       updateLandscapeControls();
       if (!isDraggingListResize) {
