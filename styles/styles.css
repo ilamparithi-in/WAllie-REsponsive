@@ -248,9 +248,12 @@ html:not([data-wallie-portrait="true"])[data-wallie-sidebar-collapsed="true"] di
   max-width: 100vw !important;
 }
 
-/* Fullscreen Modal Overlays */
-.app-wrapper-web>span>div {
-  z-index: 1000 !important;
+/* Fullscreen Media Viewer Overlays (above responsive panes <= 600, below dialogs at 800+ and menus at 900+).
+   Do NOT set z-index on .app-wrapper-web>span>div, as that traps sibling portals (e.g. forward dialog at 800
+   vs media viewer at 500) in equal stacking contexts where DOM order overrides their native z-index. */
+[data-animate-media-viewer="true"],
+[data-testid="media-viewer-modal"] {
+  z-index: 650 !important;
 }
 
 /* Popover Flyouts (Emoji typeahead :lau, member pinging @user, autocompletes) */
