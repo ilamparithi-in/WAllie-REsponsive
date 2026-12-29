@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WAllie - REsponsive</title>
+  <title data-i18n="extName">WAllie - REsponsive</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -17,8 +17,8 @@
       </svg>
     </div>
     <div class="header-text">
-      <div class="title">WAllie - REsponsive</div>
-      <div class="subtitle">Adaptive View & Chat Pane Styling</div>
+      <div class="title" data-i18n="extName">WAllie - REsponsive</div>
+      <div class="subtitle" data-i18n="popupSubtitle">Adaptive View & Chat Pane Styling</div>
     </div>
   </div>
 
@@ -27,9 +27,9 @@
     <div class="card">
       <div class="card-header">
         <div class="card-title-row">
-          <span class="card-title">Responsive Layout (Portrait Mode)</span>
+          <span class="card-title" data-i18n="responsiveTitle">Responsive Layout (Portrait Mode)</span>
         </div>
-        <p class="card-desc">
+        <p class="card-desc" data-i18n="responsiveDesc">
           Single-pane layout for narrow or portrait displays with smooth sliding transitions.
         </p>
       </div>
@@ -38,18 +38,18 @@
         <div class="segmented-control">
           <label class="segmented-option">
             <input type="radio" name="layoutMode" value="auto" id="mode-auto" checked>
-            <span>Auto (Responsive)</span>
+            <span data-i18n="modeAuto">Auto (Responsive)</span>
           </label>
           <label class="segmented-option">
             <input type="radio" name="layoutMode" value="portrait" id="mode-portrait">
-            <span>Always Portrait</span>
+            <span data-i18n="modePortrait">Always Portrait</span>
           </label>
           <label class="segmented-option">
             <input type="radio" name="layoutMode" value="disabled" id="mode-disabled">
-            <span>Always Landscape</span>
+            <span data-i18n="modeDisabled">Always Landscape</span>
           </label>
         </div>
-        <div class="helper-text" id="mode-desc">
+        <div class="helper-text" id="mode-desc" data-i18n="modeDescAuto">
           Auto collapses to single column when window width &le; 900px.
         </div>
       </div>
@@ -57,8 +57,8 @@
       <!-- Disable Animations Toggle -->
       <div class="card-toggle-row">
         <div class="toggle-info">
-          <label for="toggle-disable-animations" class="toggle-label">Disable Animations</label>
-          <span class="toggle-desc">Make all transitions instant</span>
+          <label for="toggle-disable-animations" class="toggle-label" data-i18n="disableAnimationsLabel">Disable Animations</label>
+          <span class="toggle-desc" data-i18n="disableAnimationsDesc">Make all transitions instant</span>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggle-disable-animations">
@@ -71,18 +71,18 @@
     <div class="card" id="list-pane-card">
       <div class="card-header">
         <div class="card-title-row">
-          <span class="card-title">Resizable List Pane</span>
-          <span class="status-pill" id="list-width-status">Default (30%)</span>
+          <span class="card-title" data-i18n="resizablePaneTitle">Resizable List Pane</span>
+          <span class="status-pill" id="list-width-status" data-i18n="defaultWidthStatus">Default (30%)</span>
         </div>
-        <p class="card-desc">
+        <p class="card-desc" data-i18n="resizablePaneDesc">
           Drag the divider between the chat list and conversation pane in landscape mode.
         </p>
       </div>
 
       <div class="card-toggle-row">
         <div class="toggle-info">
-          <label for="toggle-list-locked" class="toggle-label">Lock Chat List Width</label>
-          <span class="toggle-desc">Prevent accidental dragging of the list pane border</span>
+          <label for="toggle-list-locked" class="toggle-label" data-i18n="lockWidthLabel">Lock Chat List Width</label>
+          <span class="toggle-desc" data-i18n="lockWidthDesc">Prevent accidental dragging of the list pane border</span>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggle-list-locked">
@@ -96,20 +96,20 @@
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
             <path d="M3 3v5h5"></path>
           </svg>
-          <span>Reset to Default Width</span>
+          <span data-i18n="resetWidthBtn">Reset to Default Width</span>
         </button>
       </div>
 
       <details class="advanced-settings" id="list-advanced-settings">
-        <summary class="advanced-summary">Advanced Settings (Width Bounds)</summary>
+        <summary class="advanced-summary" data-i18n="advancedSummary">Advanced Settings (Width Bounds)</summary>
         <div class="advanced-body">
           <div class="bounds-grid">
             <label class="bound-field" for="input-list-min-width">
-              <span class="bound-label">Min Width (px)</span>
+              <span class="bound-label" data-i18n="minWidthLabel">Min Width (px)</span>
               <input type="number" id="input-list-min-width" min="180" max="800" step="10" value="260">
             </label>
             <label class="bound-field" for="input-list-max-width">
-              <span class="bound-label">Max Width (px)</span>
+              <span class="bound-label" data-i18n="maxWidthLabel">Max Width (px)</span>
               <input type="number" id="input-list-max-width" min="240" max="1400" step="10" value="640">
             </label>
           </div>
@@ -121,17 +121,17 @@
     <div class="card" id="navigation-rail-card">
       <div class="card-header">
         <div class="card-title-row">
-          <span class="card-title">Navigation Rail</span>
+          <span class="card-title" data-i18n="navRailTitle">Navigation Rail</span>
         </div>
-        <p class="card-desc">
+        <p class="card-desc" data-i18n="navRailDesc">
           Customize placement of the WhatsApp Web navigation bar.
         </p>
       </div>
 
       <div class="card-toggle-row">
         <div class="toggle-info">
-          <label for="toggle-bottom-nav-bar" class="toggle-label">Bottom Navigation Bar</label>
-          <span class="toggle-desc">Move navigation items to a Material bottom bar with compact scroll buttons</span>
+          <label for="toggle-bottom-nav-bar" class="toggle-label" data-i18n="bottomNavLabel">Bottom Navigation Bar</label>
+          <span class="toggle-desc" data-i18n="bottomNavDesc">Move navigation items to a Material bottom bar with compact scroll buttons</span>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggle-bottom-nav-bar">
@@ -141,8 +141,8 @@
 
       <div class="card-toggle-row">
         <div class="toggle-info">
-          <label for="toggle-hide-meta-ai" class="toggle-label">Disable Meta AI Button</label>
-          <span class="toggle-desc">Hide the Meta AI button from the navigation bar</span>
+          <label for="toggle-hide-meta-ai" class="toggle-label" data-i18n="hideMetaAiLabel">Disable Meta AI Button</label>
+          <span class="toggle-desc" data-i18n="hideMetaAiDesc">Hide the Meta AI button from the navigation bar</span>
         </div>
         <label class="switch">
           <input type="checkbox" id="toggle-hide-meta-ai">
@@ -155,9 +155,9 @@
     <div class="card">
       <div class="card-header">
         <div class="card-title-row">
-          <span class="card-title">Chat Pane Wallpaper</span>
+          <span class="card-title" data-i18n="wallpaperTitle">Chat Pane Wallpaper</span>
         </div>
-        <p class="card-desc">
+        <p class="card-desc" data-i18n="wallpaperDesc">
           Applied to active conversation (#main).
         </p>
       </div>
@@ -166,7 +166,7 @@
         <div class="wallpaper-row">
           <!-- Thumbnail Preview -->
           <div class="wallpaper-preview" id="wallpaper-preview">
-            <span id="no-wallpaper-label">Default Pattern</span>
+            <span id="no-wallpaper-label" data-i18n="wallpaperDefault">Default Pattern</span>
           </div>
 
           <!-- Actions -->
@@ -178,7 +178,7 @@
                   <circle cx="8.5" cy="8.5" r="1.5"></circle>
                   <polyline points="21 15 16 10 5 21"></polyline>
                 </svg>
-                <span>Choose Image...</span>
+                <span data-i18n="chooseImageBtn">Choose Image...</span>
                 <input type="file" id="wallpaper-file-input" accept="image/jpeg,image/png,image/webp" style="display: none;">
               </label>
 
@@ -187,10 +187,10 @@
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
-                <span>Clear Wallpaper</span>
+                <span data-i18n="clearWallpaperBtn">Clear Wallpaper</span>
               </button>
             </div>
-            <p class="wallpaper-note">
+            <p class="wallpaper-note" data-i18n="wallpaperNote">
               Supports JPEG, PNG, and WebP. Automatically downscaled to 1920px max JPEG at 82% quality to keep WhatsApp Web fast.
             </p>
           </div>
@@ -199,6 +199,7 @@
     </div>
   </div>
 
+  <script src="i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

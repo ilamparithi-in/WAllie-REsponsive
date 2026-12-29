@@ -1,0 +1,178 @@
+{
+  "extName": {
+    "message": "WAllie - REsponsive",
+    "description": "Display name of the extension"
+  },
+  "extDescription": {
+    "message": "Adaptive responsive single-column layout and custom chat wallpaper for WhatsApp Web",
+    "description": "Description shown on extension cards and browser store"
+  },
+  "popupSubtitle": {
+    "message": "Adaptive View & Chat Pane Styling",
+    "description": "Subtitle in the popup header"
+  },
+  "responsiveTitle": {
+    "message": "Responsive Layout (Portrait Mode)",
+    "description": "Card title"
+  },
+  "responsiveDesc": {
+    "message": "Single-pane layout for narrow or portrait displays with smooth sliding transitions.",
+    "description": "Card description"
+  },
+  "modeAuto": {
+    "message": "Auto (Responsive)",
+    "description": "Layout mode option"
+  },
+  "modePortrait": {
+    "message": "Always Portrait",
+    "description": "Layout mode option"
+  },
+  "modeDisabled": {
+    "message": "Always Landscape",
+    "description": "Layout mode option"
+  },
+  "modeDescAuto": {
+    "message": "Auto collapses to single column when window width ≤ 900px.",
+    "description": "Helper text for Auto mode"
+  },
+  "modeDescPortrait": {
+    "message": "Always uses single-pane mobile layout regardless of window width.",
+    "description": "Helper text for Portrait mode"
+  },
+  "modeDescDisabled": {
+    "message": "Always uses dual-pane desktop layout (disabled portrait view).",
+    "description": "Helper text for Landscape mode"
+  },
+  "disableAnimationsLabel": {
+    "message": "Disable Animations",
+    "description": "Toggle label"
+  },
+  "disableAnimationsDesc": {
+    "message": "Make all transitions instant",
+    "description": "Toggle description"
+  },
+  "resizablePaneTitle": {
+    "message": "Resizable List Pane",
+    "description": "Card title"
+  },
+  "defaultWidthStatus": {
+    "message": "Default (30%)",
+    "description": "Status pill when default chat list width is used"
+  },
+  "resizablePaneDesc": {
+    "message": "Drag the divider between the chat list and conversation pane in landscape mode.",
+    "description": "Card description"
+  },
+  "lockWidthLabel": {
+    "message": "Lock Chat List Width",
+    "description": "Toggle label"
+  },
+  "lockWidthDesc": {
+    "message": "Prevent accidental dragging of the list pane border",
+    "description": "Toggle description"
+  },
+  "resetWidthBtn": {
+    "message": "Reset to Default Width",
+    "description": "Button label"
+  },
+  "advancedSummary": {
+    "message": "Advanced Settings (Width Bounds)",
+    "description": "Collapsible section label"
+  },
+  "minWidthLabel": {
+    "message": "Min Width (px)",
+    "description": "Input label"
+  },
+  "maxWidthLabel": {
+    "message": "Max Width (px)",
+    "description": "Input label"
+  },
+  "navRailTitle": {
+    "message": "Navigation Rail",
+    "description": "Card title"
+  },
+  "navRailDesc": {
+    "message": "Customize placement of the WhatsApp Web navigation bar.",
+    "description": "Card description"
+  },
+  "bottomNavLabel": {
+    "message": "Bottom Navigation Bar",
+    "description": "Toggle label"
+  },
+  "bottomNavDesc": {
+    "message": "Move navigation items to a Material bottom bar with compact scroll buttons",
+    "description": "Toggle description"
+  },
+  "hideMetaAiLabel": {
+    "message": "Disable Meta AI Button",
+    "description": "Toggle label"
+  },
+  "hideMetaAiDesc": {
+    "message": "Hide the Meta AI button from the navigation bar",
+    "description": "Toggle description"
+  },
+  "wallpaperTitle": {
+    "message": "Chat Pane Wallpaper",
+    "description": "Card title"
+  },
+  "wallpaperDesc": {
+    "message": "Applied to active conversation (#main).",
+    "description": "Card description"
+  },
+  "wallpaperDefault": {
+    "message": "Default Pattern",
+    "description": "Label when no custom wallpaper is set"
+  },
+  "wallpaperCustom": {
+    "message": "Custom",
+    "description": "Badge when custom wallpaper is set"
+  },
+  "chooseImageBtn": {
+    "message": "Choose Image...",
+    "description": "Button label"
+  },
+  "clearWallpaperBtn": {
+    "message": "Clear Wallpaper",
+    "description": "Button label"
+  },
+  "wallpaperNote": {
+    "message": "Supports JPEG, PNG, and WebP. Automatically downscaled to 1920px max JPEG at 82% quality to keep WhatsApp Web fast.",
+    "description": "Helper note under wallpaper buttons"
+  },
+  "contentClickToOpenList": {
+    "message": "Click to open list",
+    "description": "Hint pill shown in portrait mode"
+  },
+  "contentResizePane": {
+    "message": "Resize chat list pane",
+    "description": "ARIA label for resize handle"
+  },
+  "contentBack": {
+    "message": "Back",
+    "description": "ARIA label for portrait back button"
+  },
+  "contentExitFullScreen": {
+    "message": "Exit full screen",
+    "description": "ARIA label for exit full screen button"
+  },
+  "contentExitFullScreenTitle": {
+    "message": "Exit full screen (Esc)",
+    "description": "Tooltip for exit full screen button"
+  },
+  "contentScrollLeft": {
+    "message": "Scroll left",
+    "description": "Tooltip for bottom nav scroll left button"
+  },
+  "contentScrollRight": {
+    "message": "Scroll right",
+    "description": "Tooltip for bottom nav scroll right button"
+  },
+  "contentScrollBarLeft": {
+    "message": "Scroll navigation bar left",
+    "description": "ARIA label for bottom nav scroll left button"
+  },
+  "contentScrollBarRight": {
+    "message": "Scroll navigation bar right",
+    "description": "ARIA label for bottom nav scroll right button"
+  }
+}

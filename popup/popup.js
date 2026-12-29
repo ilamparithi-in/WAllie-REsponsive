@@ -19,10 +19,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const fileInput = document.getElementById('wallpaper-file-input');
   const clearWallpaperBtn = document.getElementById('clear-wallpaper-btn');
 
+  const t = (key, fallback) =>
+    window.extI18n?.t ? window.extI18n.t(key, undefined, fallback) : fallback;
+
   const DESCRIPTIONS = {
-    auto: 'Auto collapses to single column when window width \u2264 900px.',
-    portrait: 'Always uses single-pane mobile layout regardless of window width.',
-    disabled: 'Always uses dual-pane desktop layout (disabled portrait view).'
+    auto: t('modeDescAuto', 'Auto collapses to single column when window width \u2264 900px.'),
+    portrait: t('modeDescPortrait', 'Always uses single-pane mobile layout regardless of window width.'),
+    disabled: t('modeDescDisabled', 'Always uses dual-pane desktop layout (disabled portrait view).')
   };
 
   function updateLayoutModeUI(mode) {
@@ -37,11 +40,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!wallpaperPreview) return;
     if (dataUrl) {
       wallpaperPreview.style.backgroundImage = `url("${dataUrl}")`;
-      wallpaperPreview.innerHTML = '<span class="custom-badge">Custom</span>';
+      wallpaperPreview.innerHTML = `<span class="custom-badge">${t('wallpaperCustom', 'Custom')}</span>`;
       if (clearWallpaperBtn) clearWallpaperBtn.style.display = 'inline-flex';
     } else {
       wallpaperPreview.style.backgroundImage = '';
-      wallpaperPreview.innerHTML = '<span id="no-wallpaper-label">Default Pattern</span>';
+      wallpaperPreview.innerHTML = `<span id="no-wallpaper-label">${t('wallpaperDefault', 'Default Pattern')}</span>`;
       if (clearWallpaperBtn) clearWallpaperBtn.style.display = 'none';
     }
   }
@@ -49,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateListWidthStatusUI(customWidth) {
     const hasCustom = typeof customWidth === 'number' && customWidth > 0;
     if (listWidthStatus) {
-      listWidthStatus.textContent = hasCustom ? `${Math.round(customWidth)}px` : 'Default (30%)';
+      listWidthStatus.textContent = hasCustom ? `${Math.round(customWidth)}px` : t('defaultWidthStatus', 'Default (30%)');
     }
     if (resetListWidthBtn) {
       resetListWidthBtn.disabled = !hasCustom;

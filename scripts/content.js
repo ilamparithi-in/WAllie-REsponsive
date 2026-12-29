@@ -10,6 +10,95 @@ const LIST_RESIZE_HANDLE_ID = 'wa-list-resize-handle';
 const DEFAULT_LIST_MIN_WIDTH = 260;
 const DEFAULT_LIST_MAX_WIDTH = 640;
 
+function extT(key, fallback) {
+  try {
+    const val = chrome?.i18n?.getMessage?.(key);
+    return val || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const MULTILINGUAL_CLOSE_LABELS = [
+  'Close', 'Cerrar', 'Fermer', 'Schließen', 'Fechar', 'Chiudi', 'Sluiten',
+  'Закрыть', 'إغلاق', 'बंद करें', 'மூடு', '閉じる', '关闭', '닫기'
+];
+const MULTILINGUAL_BACK_LABELS = [
+  'Back', 'Atrás', 'Volver', 'Retour', 'Zurück', 'Voltar', 'Indietro', 'Terug',
+  'Назад', 'رجوع', 'पीछे', 'பின்னால்', '戻る', '返回', '뒤로'
+];
+const MULTILINGUAL_FULLSCREEN_LABELS = [
+  'Full screen', 'Pantalla completa', 'Plein écran', 'Vollbild', 'Tela cheia',
+  'Schermo intero', 'Volledig scherm', 'На весь экран', 'ملء الشاشة',
+  'फ़ुल स्क्रीन', 'முழுத் திரை', '全画面', '全屏', '전체 화면'
+];
+const MULTILINGUAL_EMOJI_SEARCH_SEL = [
+  'input[placeholder*="Search emoji" i]',
+  'input[placeholder*="Buscar emoji" i]',
+  'input[placeholder*="Rechercher un emoji" i]',
+  'input[placeholder*="Emoji suchen" i]',
+  'input[placeholder*="Pesquisar emoji" i]',
+  'input[placeholder*="Cerca emoji" i]',
+  'input[placeholder*="Emoji zoeken" i]',
+  'input[placeholder*="Поиск эмодзи" i]',
+  'input[placeholder*="بحث" i]',
+  'input[placeholder*="इमोजी" i]',
+  'input[placeholder*="絵文字" i]',
+  'input[placeholder*="表情" i]',
+  'input[placeholder*="이모티콘" i]'
+].join(', ');
+const MULTILINGUAL_CONTEXT_MENU_SEL = [
+  '[data-testid="down-context"]',
+  '[data-icon="down-context"]',
+  '[data-testid="context-btn"]',
+  '[aria-label*="context menu" i]',
+  '[aria-label*="menú" i]',
+  '[aria-label*="menu" i]',
+  '[aria-label*="menü" i]',
+  '[aria-label*="меню" i]',
+  '[aria-label*="قائمة" i]'
+].join(', ');
+const BACK_OR_CLOSE_PANE_SEL = [
+  'header .wa-back-button',
+  'header [data-testid="back"]',
+  'header [data-icon="back"]',
+  'header [data-icon="arrow-back"]',
+  '[data-icon="x"]',
+  '[data-icon="x-alt"]',
+  '[data-icon="ic-close"]',
+  ...MULTILINGUAL_BACK_LABELS.flatMap((l) => [
+    `header button[aria-label="${l}"]`,
+    `[role="button"][aria-label="${l}"]`
+  ]),
+  ...MULTILINGUAL_CLOSE_LABELS.flatMap((l) => [
+    `header button[aria-label="${l}"]`,
+    `button[aria-label="${l}"]`,
+    `[role="button"][aria-label="${l}"]`
+  ])
+].join(', ');
+const DRAWER_RIGHT_CLOSE_SEL = [
+  '[data-testid="drawer-right"] [data-icon="x"]',
+  '[data-testid="drawer-right"] [data-icon="x-alt"]',
+  '[data-testid="drawer-right"] [data-icon="ic-close"]',
+  ...MULTILINGUAL_CLOSE_LABELS.map((l) => `[data-testid="drawer-right"] [aria-label="${l}"]`)
+].join(', ');
+const DRAWER_MIDDLE_CLOSE_SEL = [
+  '[data-testid="drawer-middle"] [data-icon="x"]',
+  '[data-testid="drawer-middle"] [data-icon="x-alt"]',
+  '[data-testid="drawer-middle"] [data-icon="ic-close"]',
+  ...MULTILINGUAL_CLOSE_LABELS.map((l) => `[data-testid="drawer-middle"] [aria-label="${l}"]`)
+].join(', ');
+const FULLSCREEN_TOGGLE_SEL = [
+  '[data-testid*="full-screen"]',
+  '[data-icon*="maximize"]',
+  '[data-icon*="fullscreen"]',
+  ...MULTILINGUAL_FULLSCREEN_LABELS.flatMap((l) => [
+    `button[aria-label="${l}"]`,
+    `[role="button"][aria-label="${l}"]`
+  ])
+].join(', ');
+const CALLS_TAB_RE = /call|llamad|appel|anruf|chamad|chiamat|oproep|звон|اتصال|कॉल|அழைப்|通話|通话|통화/i;
+
 let currentMode = 'auto';
 let isPortraitActive = false;
 let isLandscapeSidebarCollapsed = false;
@@ -107,13 +196,16 @@ function updateCollapsedListHint() {
       </svg>`;
 
   let hint = existing;
+  const openListText = extT('contentClickToOpenList', 'Click to open list');
   if (!hint) {
     hint = document.createElement('button');
     hint.id = COLLAPSED_HINT_ID;
     hint.className = 'wa-collapsed-list-hint';
     hint.type = 'button';
-    hint.setAttribute('aria-label', 'Click to open list');
-    hint.innerHTML = `${arrowSvg}<span>Click to open list</span>`;
+    hint.setAttribute('aria-label', openListText);
+    hint.innerHTML = `${arrowSvg}<span></span>`;
+    const labelEl = hint.querySelector('span');
+    if (labelEl) labelEl.textContent = openListText;
     hint.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -130,7 +222,9 @@ function updateCollapsedListHint() {
     if (existingSvg) {
       const nextMode = bottomNavBar ? 'down' : 'left';
       if (hint.getAttribute('data-arrow-dir') !== nextMode) {
-        hint.innerHTML = `${arrowSvg}<span>Click to open list</span>`;
+        hint.innerHTML = `${arrowSvg}<span></span>`;
+        const labelEl = hint.querySelector('span');
+        if (labelEl) labelEl.textContent = openListText;
       }
     }
     if (container && hint.parentElement !== container) {
@@ -275,7 +369,7 @@ function updateListResizeHandle() {
     handle.className = 'wa-list-resize-handle';
     handle.setAttribute('role', 'separator');
     handle.setAttribute('aria-orientation', 'vertical');
-    handle.setAttribute('aria-label', 'Resize chat list pane');
+    handle.setAttribute('aria-label', extT('contentResizePane', 'Resize chat list pane'));
     container?.appendChild(handle);
     attachListResizeHandleListeners(handle);
   } else if (container && handle.parentElement !== container) {
@@ -390,9 +484,16 @@ function updateBottomNavScrollButtons() {
     btn.className = `wa-bottom-nav-scroll-btn wa-bottom-nav-scroll-${dir}`;
     btn.setAttribute(
       'aria-label',
-      dir === 'left' ? 'Scroll navigation bar left' : 'Scroll navigation bar right'
+      dir === 'left'
+        ? extT('contentScrollBarLeft', 'Scroll navigation bar left')
+        : extT('contentScrollBarRight', 'Scroll navigation bar right')
     );
-    btn.setAttribute('title', dir === 'left' ? 'Scroll left' : 'Scroll right');
+    btn.setAttribute(
+      'title',
+      dir === 'left'
+        ? extT('contentScrollLeft', 'Scroll left')
+        : extT('contentScrollRight', 'Scroll right')
+    );
     btn.innerHTML =
       dir === 'left'
         ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>'
@@ -546,7 +647,7 @@ function getOpenReactionTrayWrapper() {
     if (!dialog.querySelector('[role="menu"]')) continue;
     const wrapper = dialog.closest('.app-wrapper-web > span > div');
     if (!wrapper || wrapper.hasAttribute('data-menu-content')) continue;
-    if (wrapper.querySelector('[data-menu-content="true"], input[placeholder*="Search emoji" i]')) {
+    if (wrapper.querySelector(`[data-menu-content="true"], ${MULTILINGUAL_EMOJI_SEARCH_SEL}`)) {
       continue;
     }
     if (getComputedStyle(wrapper).position !== 'absolute') continue;
@@ -730,9 +831,7 @@ function getActiveRightPaneForBottomNavHide() {
 
 function hasVisibleBackOrCloseInPane(pane) {
   if (!pane) return false;
-  const candidates = pane.querySelectorAll(
-    'header .wa-back-button, header button[aria-label="Back"], header button[aria-label="Close"], header [data-testid="back"], button[aria-label="Close"], [role="button"][aria-label="Close"], [role="button"][aria-label="Back"]'
-  );
+  const candidates = pane.querySelectorAll(BACK_OR_CLOSE_PANE_SEL);
   for (const btn of candidates) {
     if (isElementVisible(btn)) return true;
   }
@@ -1010,8 +1109,9 @@ function createBackButton() {
   const btn = document.createElement('button');
   btn.className = `${BACK_BTN_CLASS} html-button`;
   btn.setAttribute('type', 'button');
-  btn.setAttribute('aria-label', 'Back');
-  btn.setAttribute('title', 'Back');
+  const backLabel = extT('contentBack', 'Back');
+  btn.setAttribute('aria-label', backLabel);
+  btn.setAttribute('title', backLabel);
   btn.innerHTML = `
     <span aria-hidden="true">
       <svg viewBox="0 0 24 24" height="24" width="24" preserveAspectRatio="xMidYMid meet" fill="currentColor">
@@ -1046,14 +1146,13 @@ function injectBackButton() {
 }
 
 function getActiveTabLabel() {
-  return (
-    document
-      .querySelector(
-        '[data-testid="wa-web-main-screen"] > div > header button[aria-pressed="true"]'
-      )
-      ?.getAttribute('aria-label')
-      ?.toLowerCase() || 'chats'
+  const activeBtn = document.querySelector(
+    '[data-testid="wa-web-main-screen"] > div > header button[aria-pressed="true"]'
   );
+  if (activeBtn?.querySelector('[data-icon*="call"], [data-testid*="call"]')) {
+    return 'calls';
+  }
+  return activeBtn?.getAttribute('aria-label')?.toLowerCase() || 'chats';
 }
 
 function applyCustomWallpaper(wallpaperData) {
@@ -1086,7 +1185,7 @@ function setupEventListeners() {
 
     if (
       !!target.closest(
-        '[data-testid="down-context"], [data-icon="down-context"], [data-testid="context-btn"], [aria-label*="context menu" i], input[type="checkbox"], [role="checkbox"], [data-testid="select-checkbox"]'
+        `${MULTILINGUAL_CONTEXT_MENU_SEL}, input[type="checkbox"], [role="checkbox"], [data-testid="select-checkbox"]`
       )
     ) {
       return true;
@@ -1224,22 +1323,14 @@ function setupEventListeners() {
         return;
       }
 
-      if (
-        target.closest(
-          '[data-testid="drawer-right"] button[aria-label="Close"], [data-testid="drawer-right"] [aria-label="Close"]'
-        )
-      ) {
+      if (target.closest(DRAWER_RIGHT_CLOSE_SEL)) {
         if (isPortraitActive) setPortraitViewState('chat');
         return;
       }
 
-      if (
-        target.closest(
-          '[data-testid="drawer-middle"] button[aria-label="Close"], [data-testid="drawer-middle"] [aria-label="Close"]'
-        )
-      ) {
+      if (target.closest(DRAWER_MIDDLE_CLOSE_SEL)) {
         if (isPortraitActive) {
-          if (getActiveTabLabel().includes('call')) {
+          if (CALLS_TAB_RE.test(getActiveTabLabel())) {
             setPortraitViewState('list');
           } else {
             setPortraitViewState('chat');
@@ -1249,9 +1340,7 @@ function setupEventListeners() {
       }
 
       // Fullscreen exit button click interception when already in fullscreen
-      const fsToggleBtn = target.closest(
-        'button[aria-label="Full screen"], [role="button"][aria-label="Full screen"]'
-      );
+      const fsToggleBtn = target.closest(FULLSCREEN_TOGGLE_SEL);
       if (fsToggleBtn && document.fullscreenElement) {
         e.preventDefault();
         e.stopPropagation();
@@ -1477,8 +1566,8 @@ function setupFullscreenRecovery() {
     btn.id = 'wa-fullscreen-exit-button';
     btn.className = 'wa-fullscreen-exit-btn';
     btn.type = 'button';
-    btn.setAttribute('aria-label', 'Exit full screen');
-    btn.setAttribute('title', 'Exit full screen (Esc)');
+    btn.setAttribute('aria-label', extT('contentExitFullScreen', 'Exit full screen'));
+    btn.setAttribute('title', extT('contentExitFullScreenTitle', 'Exit full screen (Esc)'));
     btn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
       <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/>
     </svg>`;
